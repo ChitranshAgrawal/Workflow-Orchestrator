@@ -1,0 +1,334 @@
+<div class="props-panel" [class.visible]="selectedElement() !== null">
+
+  <!-- ── Empty state ── -->
+  @if (!selectedElement()) {
+    <div class="props-empty">
+      <div class="props-empty-icon">
+        <svg width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round">
+          <rect x="4" y="10" width="28" height="16" rx="3" stroke-opacity="0.2"/>
+          <path d="M11 18h14M11 14h9M11 22h6" stroke-opacity="0.2"/>
+          <circle cx="28" cy="10" r="5" fill="var(--accent-subtle)" stroke="var(--accent-primary)" stroke-width="1.5"/>
+          <path d="M26 10l1.5 1.5 2.5-2.5" stroke="var(--accent-primary)" stroke-width="1.5"/>
+        </svg>
+      </div>
+      <p class="props-empty-title">Nothing selected</p>
+      <p class="props-empty-body">Tap on any item in the drawing area to see its details here.</p>
+      <div class="props-legend">
+        <div class="legend-row"><div class="legend-dot start-dot"></div><span><strong>Thin circle</strong> — Where items enter</span></div>
+        <div class="legend-row"><div class="legend-dot task-dot"></div><span><strong>Box</strong> — A validation step</span></div>
+        <div class="legend-row"><div class="legend-dot end-dot"></div><span><strong>Thick circle</strong> — Where items finish</span></div>
+      </div>
+    </div>
+  }
+
+  @if (selectedElement()) {
+
+    <!-- ── Header ── -->
+    <div class="props-header">
+      <div class="props-badge" [attr.data-type]="elementTypeKey()">
+        @if (elementTypeKey() === 'start') {
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="8" r="6"/></svg>
+        }
+        @if (elementTypeKey() === 'end') {
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="3"><circle cx="8" cy="8" r="6"/></svg>
+        }
+        @if (elementTypeKey() === 'task') {
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="1.5" y="1.5" width="13" height="13" rx="2.5"/></svg>
+        }
+        @if (elementTypeKey() === 'flow') {
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 8h12M10 4l4 4-4 4"/></svg>
+        }
+        <span>{{ elementTypeLabel() }}</span>
+        <div class="help-tooltip-wrap">
+          <button class="help-icon-btn" type="button" tabindex="-1">
+            <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+              <circle cx="7" cy="7" r="5.5"/>
+              <path d="M5.5 5.5a1.5 1.5 0 013 .5c0 1-1.5 1.5-1.5 2.5"/>
+              <circle cx="7" cy="11" r="0.5" fill="currentColor" stroke="none"/>
+            </svg>
+          </button>
+          <div class="help-tooltip">
+            @if (elementTypeKey() === 'start') { Where items enter. Set the scanner name. }
+            @if (elementTypeKey() === 'end') { Where items finish. Set the lane name — each must be unique. }
+            @if (elementTypeKey() === 'task') { Pick what to validate, then set where Success and Failure paths lead. }
+            @if (elementTypeKey() === 'flow') { An arrow between steps. Labels are set on the Validation Step it comes from. }
+          </div>
+        </div>
+      </div>
+      <button class="props-close" (click)="clearSelection()" title="Close">
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M1 1l10 10M11 1L1 11"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="props-body">
+
+      <!-- ════ STARTING POINT ════ -->
+      @if (elementType() === 'bpmn:StartEvent') {
+        <div class="field-block">
+          <label class="field-label">Scanner name <span class="required-star">*</span></label>
+          <input class="field-input" type="text" placeholder="Example: Scanner 1"
+            [value]="startLabel()" (input)="onStartLabelChange($event)"
+            [class.input-error]="startLabelError()" />
+          @if (startLabelError()) {
+            <p class="error-text">⚠ {{ startLabelError() }}</p>
+          } @else {
+            <p class="hint-text">Write <strong>Scanner 1</strong> or <strong>Scanner 2</strong>, etc.</p>
+          }
+        </div>
+        <button class="save-btn" (click)="saveStartEvent()">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M2 7l4 4 6-6"/></svg>
+          Save
+        </button>
+      }
+
+      <!-- ════ VALIDATION STEP ════ -->
+      @if (elementType() === 'bpmn:Task') {
+
+        <!-- Step 1: Validation type -->
+        <div class="step-card">
+          <div class="step-top">
+            <span class="step-circle">1</span>
+            <span class="step-heading">What should this step validate?</span>
+          </div>
+
+          @if (handlersLoading()) {
+            <div class="handlers-loading">
+              <span class="handlers-spinner"></span>
+              <span>Loading validation types…</span>
+            </div>
+          }
+          @if (handlersError() && !handlersLoading()) {
+            <div class="handlers-error">
+              <svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+                <circle cx="6.5" cy="6.5" r="5.5"/><path d="M6.5 4v3M6.5 8.5v.5"/>
+              </svg>
+              <span>{{ handlersError() }}</span>
+              <button class="retry-btn" (click)="loadHandlers()">Retry</button>
+            </div>
+          }
+          @if (!handlersLoading() && !handlersError()) {
+            @if (selectKey() >= 0) {
+              <select class="field-select" [class.input-error]="taskHandlerError()"
+                (change)="onHandlerNgModelChange($any($event.target).value)">
+                <option value="" [selected]="!taskHandler()">— Pick a validation type —</option>
+                @for (h of handlers(); track h.key) {
+                  <option [value]="h.key" [selected]="taskHandler() === h.key"
+                    [disabled]="isHandlerUsedByOther(h.key)">
+                    {{ h.displayName }}{{ isHandlerUsedByOther(h.key) ? ' (already used)' : '' }}
+                  </option>
+                }
+              </select>
+            }
+            @if (taskHandlerError()) { <p class="error-text">⚠ {{ taskHandlerError() }}</p> }
+
+            <!-- ── Save Validation Type button ──────────────────────────
+                 Disabled when:
+                 • no handler is selected (!taskHandler())
+                 • the selected handler has already been saved to the canvas
+                   element (taskHandlerSaved()) and the user hasn't changed
+                   the dropdown since — re-enables instantly on dropdown change
+            ─────────────────────────────────────────────────────────── -->
+            <button class="save-btn" (click)="saveTask()"
+                    [disabled]="!taskHandler() || taskHandlerSaved()">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M2 7l4 4 6-6"/></svg>
+              {{ taskHandlerSaved() ? 'Saved' : 'Save Validation Type' }}
+            </button>
+          }
+        </div>
+
+        <!-- Step 2: Connect paths -->
+        <div class="step-card">
+          <div class="step-top">
+            <span class="step-circle">2</span>
+            <span class="step-heading">Where do the paths go?</span>
+            <div class="help-tooltip-wrap step-help">
+              <button class="help-icon-btn" type="button" tabindex="-1">
+                <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+                  <circle cx="7" cy="7" r="5.5"/>
+                  <path d="M5.5 5.5a1.5 1.5 0 013 .5c0 1-1.5 1.5-1.5 2.5"/>
+                  <circle cx="7" cy="11" r="0.5" fill="currentColor" stroke="none"/>
+                </svg>
+              </button>
+              <div class="help-tooltip help-tooltip-left">
+                Set where items go when the validation passes or fails. You can create a new End Point (lane), a new Validation Step, or connect to something already on the canvas.
+              </div>
+            </div>
+          </div>
+
+          <!-- ── SUCCESS block ── -->
+          <div class="path-setup-block success-block">
+            <div class="path-setup-header success-header">
+              <span class="connect-dot dot-success"></span>
+              <span>When the validation <strong>passes</strong></span>
+            </div>
+
+            <select class="field-select mode-select"
+              (change)="successMode.set($any($event.target).value); successLaneName.set(''); successHandlerKey.set(''); successExistingId.set(''); successError.set('')">
+              <option value="new-end"  [selected]="successMode() === 'new-end'">New End Point</option>
+              <option value="new-task" [selected]="successMode() === 'new-task'">New Validation Step</option>
+              @if (canvasElements().length > 0) {
+                <option value="existing" [selected]="successMode() === 'existing'">Existing element</option>
+              }
+            </select>
+
+            @if (successMode() === 'new-end') {
+              <input class="field-input" type="text" placeholder="Lane name — e.g. Lane 1"
+                [value]="successLaneName()"
+                (input)="successLaneName.set($any($event.target).value); successError.set('')" />
+              <p class="hint-text">Write <strong>Lane 1</strong>, <strong>Lane 2</strong>, etc.</p>
+            }
+            @if (successMode() === 'new-task') {
+              <select class="field-select"
+                (change)="successHandlerKey.set($any($event.target).value); successError.set('')">
+                <option value="" [selected]="!successHandlerKey()">— Pick validation type —</option>
+                @for (h of handlers(); track h.key) {
+                  <option [value]="h.key" [selected]="successHandlerKey() === h.key"
+                    [disabled]="isHandlerUsedByOther(h.key) || isHandlerUsedByPath(h.key, true)">
+                    {{ h.displayName }}@if (isHandlerUsedByOther(h.key) || isHandlerUsedByPath(h.key, true)) { (already used) }
+                  </option>
+                }
+              </select>
+            }
+            @if (successMode() === 'existing') {
+              <select class="field-select"
+                [class.input-error]="sameTargetWarning()"
+                (change)="successExistingId.set($any($event.target).value); successError.set('')">
+                <option value="" [selected]="!successExistingId()">— Pick an element —</option>
+                @for (el of canvasElements(); track el.id) {
+                  <option [value]="el.id" [selected]="successExistingId() === el.id">
+                    {{ el.name }}
+                  </option>
+                }
+              </select>
+            }
+            @if (successError()) { <p class="error-text">⚠ {{ successError() }}</p> }
+          </div>
+
+          <!-- ── SWAP button ── -->
+          @if (successMode() === 'existing' && failureMode() === 'existing' && canvasElements().length > 0) {
+            <button class="swap-btn" type="button" (click)="swapPaths()" title="Swap Success and Failure targets">
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M1 5h12M10 2l3 3-3 3"/>
+                <path d="M15 11H3M6 8l-3 3 3 3"/>
+              </svg>
+              Swap Success &amp; Failure
+            </button>
+          }
+
+          <!-- ── FAILURE block ── -->
+          <div class="path-setup-block failure-block">
+            <div class="path-setup-header failure-header">
+              <span class="connect-dot dot-failure"></span>
+              <span>When the validation <strong>fails</strong></span>
+            </div>
+
+            <select class="field-select mode-select"
+              (change)="failureMode.set($any($event.target).value); failureLaneName.set(''); failureHandlerKey.set(''); failureExistingId.set(''); failureError.set('')">
+              <option value="new-end"  [selected]="failureMode() === 'new-end'">New End Point</option>
+              <option value="new-task" [selected]="failureMode() === 'new-task'">New Validation Step</option>
+              @if (canvasElements().length > 0) {
+                <option value="existing" [selected]="failureMode() === 'existing'">Existing element</option>
+              }
+            </select>
+
+            @if (failureMode() === 'new-end') {
+              <input class="field-input" type="text" placeholder="Lane name — e.g. Lane 2"
+                [value]="failureLaneName()"
+                (input)="failureLaneName.set($any($event.target).value); failureError.set('')" />
+              <p class="hint-text">Write <strong>Lane 1</strong>, <strong>Lane 2</strong>, etc.</p>
+            }
+            @if (failureMode() === 'new-task') {
+              <select class="field-select"
+                (change)="failureHandlerKey.set($any($event.target).value); failureError.set('')">
+                <option value="" [selected]="!failureHandlerKey()">— Pick validation type —</option>
+                @for (h of handlers(); track h.key) {
+                  <option [value]="h.key" [selected]="failureHandlerKey() === h.key"
+                    [disabled]="isHandlerUsedByOther(h.key) || isHandlerUsedByPath(h.key, false)">
+                    {{ h.displayName }}@if (isHandlerUsedByOther(h.key) || isHandlerUsedByPath(h.key, false)) { (already used) }
+                  </option>
+                }
+              </select>
+            }
+            @if (failureMode() === 'existing') {
+              <select class="field-select"
+                [class.input-error]="sameTargetWarning()"
+                (change)="failureExistingId.set($any($event.target).value); failureError.set('')">
+                <option value="" [selected]="!failureExistingId()">— Pick an element —</option>
+                @for (el of canvasElements(); track el.id) {
+                  <option [value]="el.id" [selected]="failureExistingId() === el.id">
+                    {{ el.name }}
+                  </option>
+                }
+              </select>
+            }
+            @if (failureError()) { <p class="error-text">⚠ {{ failureError() }}</p> }
+          </div>
+
+          <!-- Same-target warning -->
+          @if (sameTargetWarning()) {
+            <div class="same-target-warn">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+                <path d="M7 1.5l6 11H1l6-11z"/><path d="M7 6v3M7 10.5v.5"/>
+              </svg>
+              <span>Success and Failure are pointing to the same element. Please pick different destinations.</span>
+            </div>
+          }
+
+          @if (alreadyBuilt() && !sameTargetWarning()) {
+            <div class="reconnect-warn">
+              <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+                <path d="M7 1.5l6 11H1l6-11z"/><path d="M7 6v3M7 10.5v.5"/>
+              </svg>
+              <span>Already connected. Saving will remove the old arrows and rebuild them.</span>
+            </div>
+          }
+
+          <button class="save-btn build-btn" (click)="saveBuildAndConnect()" [disabled]="!canBuild()">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+              <path d="M1 5V3a2 2 0 012-2h2M9 1h2a2 2 0 012 2v2M13 9v2a2 2 0 01-2 2H9M5 13H3a2 2 0 01-2-2V9M5 7h4"/>
+            </svg>
+            {{ alreadyBuilt() ? 'Rebuild Connections' : 'Build &amp; Connect' }}
+          </button>
+        </div>
+
+      }
+
+      <!-- ════ ARROW ════ -->
+      @if (elementType() === 'bpmn:SequenceFlow') {
+        <div class="flow-route-display">
+          <span class="flow-node">{{ plainFlowSource() }}</span>
+          <svg width="28" height="14" viewBox="0 0 28 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M1 7h24M20 3l6 4-6 4"/></svg>
+          <span class="flow-node">{{ plainFlowTarget() }}</span>
+        </div>
+        <p class="hint-text" style="text-align:center">To remove this arrow, click it and press Delete.</p>
+      }
+
+      <!-- ════ END POINT ════ -->
+      @if (elementType() === 'bpmn:EndEvent') {
+        <div class="field-block">
+          <label class="field-label">Lane name <span class="required-star">*</span></label>
+          <input class="field-input" type="text" placeholder="Example: Lane 1"
+            [value]="endEventLabel()" (input)="onEndEventLabelChange($event)"
+            [class.input-error]="endEventLabelError()" />
+          @if (endEventLabelError()) {
+            <p class="error-text">⚠ {{ endEventLabelError() }}</p>
+          } @else {
+            <p class="hint-text">Write <strong>Lane 1</strong> or <strong>Lane 2</strong>, etc. Each end point needs a different name.</p>
+          }
+        </div>
+        <button class="save-btn" (click)="saveEndEvent()">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M2 7l4 4 6-6"/></svg>
+          Save
+        </button>
+      }
+
+    </div>
+  }
+</div>
+
+
+
+
+

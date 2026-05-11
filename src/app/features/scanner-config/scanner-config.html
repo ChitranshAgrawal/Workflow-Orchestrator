@@ -1,0 +1,632 @@
+<div class="scanner-page">
+
+  <!-- ── Page Header ── -->
+  <div class="page-header">
+    <div class="page-header-left">
+      <div class="page-icon">
+        <svg width="20" height="20" viewBox="0 0 18 18" fill="none" stroke="currentColor"
+             stroke-width="1.5" stroke-linecap="round">
+          <rect x="2" y="5" width="14" height="9" rx="1.5"/>
+          <path d="M5 9h8M2 7h1M15 7h1"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="page-title">Scanner Configurations</h1>
+      </div>
+    </div>
+
+    <div class="header-stats">
+      <div class="stat-chip">
+        <span class="stat-value">{{ rows().length }}</span>
+        <span class="stat-label">Total</span>
+      </div>
+      <div class="stat-sep"></div>
+      <div class="stat-chip">
+        <span class="stat-dot dot-mapped"></span>
+        <span class="stat-value val-mapped">{{ mappedCount() }}</span>
+        <span class="stat-label">Mapped</span>
+      </div>
+      <div class="stat-sep"></div>
+      <div class="stat-chip">
+        <span class="stat-value val-unmapped">{{ unmappedCount() }}</span>
+        <span class="stat-label">Unmapped</span>
+      </div>
+    </div>
+
+    @if (!isOperator()) {
+      <button class="btn btn-primary" (click)="openAddScanner()">
+        <svg width="14" height="14" viewBox="0 0 13 13" fill="none" stroke="currentColor"
+             stroke-width="2.5" stroke-linecap="round">
+          <path d="M6.5 1v11M1 6.5h11"/>
+        </svg>
+        Add Scanner
+      </button>
+    }
+  </div>
+
+  <!-- ── Filter Bar ── -->
+  <div class="filter-bar">
+    <div class="search-wrap">
+      <svg class="search-icon" width="15" height="15" viewBox="0 0 14 14" fill="none"
+           stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+        <circle cx="6" cy="6" r="4.5"/>
+        <path d="M9.5 9.5l3 3"/>
+      </svg>
+      <input class="search-input" type="text" placeholder="Search scanners or workflows…"
+             [ngModel]="scannerSearch()"
+             (ngModelChange)="scannerSearch.set($event)"
+             autocomplete="off" />
+      @if (scannerSearch()) {
+        <button class="search-clear" (click)="scannerSearch.set('')" title="Clear">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round">
+            <path d="M1 1l10 10M11 1L1 11"/>
+          </svg>
+        </button>
+      }
+    </div>
+
+    <div class="filter-pills">
+      <button class="pill" [class.pill-on]="mappingFilter() === 'all'"
+              (click)="mappingFilter.set('all')">All</button>
+      <button class="pill" [class.pill-on]="mappingFilter() === 'mapped'"
+              (click)="mappingFilter.set('mapped')">
+        <span class="pill-dot dot-mapped"></span>Mapped
+      </button>
+      <button class="pill" [class.pill-on]="mappingFilter() === 'unmapped'"
+              (click)="mappingFilter.set('unmapped')">
+        <span class="pill-dot dot-unmapped"></span>Unmapped
+      </button>
+    </div>
+
+    @if (hasScannerFilters()) {
+      <button class="reset-btn" (click)="clearScannerFilters()">
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor"
+             stroke-width="1.5" stroke-linecap="round">
+          <path d="M1 6A5 5 0 1011 6M1 6V2M1 6H5"/>
+        </svg>
+        Clear filters
+      </button>
+    }
+
+    <button class="refresh-icon-btn" (click)="loadAll()" title="Refresh"
+            [class.spinning]="loading()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+        <polyline points="21 3 21 9 15 9"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- ── Loading ── -->
+  @if (loading()) {
+    <div class="loading-state">
+      <div class="loading-ring"></div>
+      <span>Loading scanner units, please wait…</span>
+    </div>
+  }
+
+  <!-- ── Error ── -->
+  @if (error() && !loading()) {
+    <div class="error-banner">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor"
+           stroke-width="1.5" stroke-linecap="round">
+        <circle cx="8" cy="8" r="6"/>
+        <path d="M8 5v4M8 10.5v.5"/>
+      </svg>
+      <span>{{ error() }}</span>
+      <button class="btn btn-sm btn-ghost" (click)="loadAll()">Try again</button>
+    </div>
+  }
+
+  @if (!loading() && !error()) {
+
+    <!-- ── No scanners at all ── -->
+    @if (rows().length === 0) {
+      <div class="empty-state">
+        <div class="empty-icon">
+          <svg width="40" height="40" viewBox="0 0 36 36" fill="none" stroke="currentColor"
+               stroke-width="1.2" stroke-linecap="round">
+            <rect x="4" y="8" width="28" height="20" rx="3"/>
+            <path d="M11 18h14M4 13h3M29 13h3"/>
+          </svg>
+        </div>
+        <h3 class="empty-title">No scanners registered yet</h3>
+        @if (!isOperator()) {
+          <p class="empty-desc">Add your first scanner to start mapping workflows to it.</p>
+          <button class="btn btn-primary" (click)="openAddScanner()">
+            Add First Scanner
+          </button>
+        } @else {
+          <p class="empty-desc">No scanner units are configured for this instance yet.</p>
+        }
+      </div>
+    }
+
+    <!-- ── Search returned nothing ── -->
+    @if (rows().length > 0 && filteredRows().length === 0) {
+      <div class="empty-state">
+        <div class="empty-icon">
+          <svg width="36" height="36" viewBox="0 0 32 32" fill="none" stroke="currentColor"
+               stroke-width="1.2" stroke-linecap="round">
+            <circle cx="14" cy="14" r="9"/><path d="M21.5 21.5l7 7"/>
+          </svg>
+        </div>
+        <h3 class="empty-title">No scanners match your search</h3>
+        <p class="empty-desc">Try changing your search or clearing the filters.</p>
+        <button class="reset-btn" (click)="clearScannerFilters()">Clear filters</button>
+      </div>
+    }
+
+    <!-- ── Scanner cards grid ── -->
+    @if (filteredRows().length > 0) {
+      <div class="scanners-grid">
+        @for (row of filteredRows(); track row.scanner.scanner_id) {
+
+          <div class="scanner-card"
+               [class.is-mapped]="!!row.config"
+               [class.is-offline]="!row.scanner.status"
+               (click)="openWorkflowModal(row)"
+               title="Click to preview the mapped workflow">
+
+            <!-- Scanner ID prominent display -->
+            <div class="card-topbar">
+              <div class="card-id-block">
+                <div class="card-id-label">SCANNER ID</div>
+                <div class="card-id">{{ row.scanner.scanner_id }}</div>
+              </div>
+
+              <div class="card-status-pill" [class.pill-online]="row.scanner.status"
+                                            [class.pill-offline]="!row.scanner.status">
+                <span class="pill-status-dot"></span>
+                {{ row.scanner.status ? 'Active' : 'Inactive' }}
+              </div>
+            </div>
+
+            <!-- Workflow info -->
+            <div class="card-workflow-block">
+              @if (row.config) {
+                <div class="workflow-info-row">
+                  <svg width="12" height="12" viewBox="0 0 14 14" fill="none"
+                       stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+                    <rect x="1" y="3" width="12" height="9" rx="1.5"/>
+                    <path d="M4 7h6M4 10h4"/>
+                  </svg>
+                  <div class="workflow-info-text">
+                    <span class="workflow-key-text">{{ row.config.workflow_key }}</span>
+                    <span class="workflow-version-text">Version {{ row.config.version }}</span>
+                  </div>
+                </div>
+                <div class="workflow-since">Since {{ formatDate(row.config.created_at) }}</div>
+                <div class="card-preview-hint">
+                  <svg width="10" height="10" viewBox="0 0 14 14" fill="none"
+                       stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+                    <path d="M1 7s2.5-5 6-5 6 5 6 5-2.5 5-6 5-6-5-6-5z"/>
+                    <circle cx="7" cy="7" r="1.75"/>
+                  </svg>
+                  Tap to preview workflow diagram
+                </div>
+              } @else {
+                <div class="no-workflow-row">
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none"
+                       stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+                    <circle cx="7" cy="7" r="5.5"/>
+                    <path d="M7 4.5v3M7 9v.5"/>
+                  </svg>
+                  <span>No workflow mapped yet</span>
+                </div>
+              }
+            </div>
+
+            @if (!isOperator()) {
+              <div class="card-actions" (click)="$event.stopPropagation()">
+                @if (row.config) {
+                  <button class="card-btn btn-reassign" (click)="openAssign(row)">
+                    <svg width="12" height="12" viewBox="0 0 12 12" fill="none"
+                         stroke="currentColor" stroke-width="1.75" stroke-linecap="round">
+                      <path d="M8.5 1.5l2 2-6 6H2.5v-2l6-6z"/>
+                    </svg>
+                    Change
+                  </button>
+                  <button class="card-btn btn-detach" (click)="openDetach(row)">
+                    <svg width="12" height="12" viewBox="0 0 12 12" fill="none"
+                         stroke="currentColor" stroke-width="1.75" stroke-linecap="round">
+                      <path d="M2 2l8 8M10 2L2 10"/>
+                    </svg>
+                    Remove
+                  </button>
+                } @else {
+                  <button class="card-btn btn-assign" (click)="openAssign(row)"
+                          [disabled]="uniqueWorkflows().length === 0">
+                    <svg width="12" height="12" viewBox="0 0 12 12" fill="none"
+                         stroke="currentColor" stroke-width="1.75" stroke-linecap="round">
+                      <path d="M6 1v10M1 6h10"/>
+                    </svg>
+                    Map Workflow
+                  </button>
+                }
+              </div>
+            }
+
+          </div>
+        }
+      </div>
+    }
+  }
+
+</div>
+
+
+<!-- ══ WORKFLOW PREVIEW MODAL ══════════════════════════════════════ -->
+<app-scanner-workflow-modal
+  [visible]="showWorkflowModal()"
+  [row]="modalRow()"
+  (close)="closeWorkflowModal()"
+/>
+
+
+<!-- ══ ASSIGN / REASSIGN DRAWER ════════════════════════════════════ -->
+@if (!isOperator() && showDrawer() && drawer()) {
+  <div class="drawer-overlay" (click)="cancelAssign()">
+    <div class="drawer" (click)="$event.stopPropagation()">
+
+      <div class="drawer-header">
+        <div class="drawer-header-top">
+          <div class="drawer-title">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none"
+                 stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+              <path d="M1 5V3a2 2 0 012-2h2M11 1h2a2 2 0 012 2v2M15 11v2a2 2 0 01-2 2h-2M5 15H3a2 2 0 01-2-2v-2M5 8h6"/>
+            </svg>
+            {{ drawer()!.existingConfig ? 'Change Workflow' : 'Map a Workflow' }}
+          </div>
+          <button class="drawer-close" (click)="cancelAssign()" title="Close">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"
+                 stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M1 1l12 12M13 1L1 13"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Scanner identity chip -->
+        <div class="drawer-scanner-chip">
+          <div class="drawer-scanner-icon">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none"
+                 stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+              <path d="M1 5V3a2 2 0 012-2h2M11 1h2a2 2 0 012 2v2M15 11v2a2 2 0 01-2 2h-2M5 15H3a2 2 0 01-2-2v-2M5 8h6"/>
+            </svg>
+          </div>
+          <div>
+            <div class="drawer-scanner-id">{{ drawer()!.scanner.scanner_id }}</div>
+            <div class="drawer-scanner-sub">
+              @if (drawer()!.existingConfig) {
+                Currently using: <strong>{{ drawer()!.existingConfig!.workflow_key }}</strong> v{{ drawer()!.existingConfig!.version }}
+              } @else {
+                No workflow mapped yet
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="drawer-body">
+
+        <!-- ── No active workflows at all ── -->
+        @if (uniqueWorkflows().length === 0 && !workflowsLoading()) {
+          <div class="drawer-empty-warn">
+            <div class="drawer-empty-icon">
+              <svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor"
+                   stroke-width="1.2" stroke-linecap="round">
+                <path d="M28 6H8a2 2 0 00-2 2v16a2 2 0 002 2h20a2 2 0 002-2V8a2 2 0 00-2-2z"/>
+                <path d="M12 14h8M12 18h5"/>
+              </svg>
+            </div>
+            <p>No active workflows available</p>
+            <span>
+              @if (totalUniqueWorkflowKeys() > 0) {
+                You have {{ totalUniqueWorkflowKeys() }}
+                workflow{{ totalUniqueWorkflowKeys() > 1 ? 's' : '' }}, but none have an active version yet.
+              } @else {
+                No workflows have been built yet.
+              }
+            </span>
+            <a class="drawer-goto-wf-btn" routerLink="/workflow-definitions">
+              <svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round">
+                <path d="M1 6.5h11M7.5 2.5l4 4-4 4"/>
+              </svg>
+              Go to All Workflows
+            </a>
+          </div>
+
+        } @else {
+
+          <!-- ── Active-only notice banner (when some workflows are hidden) ── -->
+          @if (hiddenWorkflowCount() > 0) {
+            <div class="active-only-notice">
+              <svg width="15" height="15" viewBox="0 0 14 14" fill="none" stroke="currentColor"
+                   stroke-width="1.5" stroke-linecap="round">
+                <circle cx="7" cy="7" r="5.5"/><path d="M7 4.5v3M7 9v.5"/>
+              </svg>
+              <span>
+                Showing only <strong>active</strong> workflows.
+                If any workflow or workflow version is hidden,
+                activate them on the
+                <a class="notice-link" routerLink="/definitions">All Workflows</a> page first.
+              </span>
+            </div>
+          }
+
+          <!-- ── Step 1: Pick a Workflow ── -->
+          <div class="drawer-step">
+            <div class="step-header">
+              <span class="step-number">1</span>
+              <span class="step-title">Pick a Workflow</span>
+              <span class="step-active-chip">
+                <svg width="7" height="7" viewBox="0 0 8 8">
+                  <circle cx="4" cy="4" r="4" fill="#22c55e"/>
+                </svg>
+                Active only
+              </span>
+            </div>
+
+            <div class="wf-search-wrap">
+              <svg width="13" height="13" viewBox="0 0 13 13" fill="none"
+                   stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+                <circle cx="5.5" cy="5.5" r="4"/><path d="M8.5 8.5l3 3"/>
+              </svg>
+              <input class="wf-search-input" type="text" placeholder="Search active workflows…"
+                     [ngModel]="wfSearch()" (ngModelChange)="wfSearch.set($event)"
+                     autocomplete="off" />
+              @if (wfSearch()) {
+                <button class="wf-search-clear" (click)="wfSearch.set('')">
+                  <svg width="10" height="10" viewBox="0 0 10 10" fill="none"
+                       stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+                    <path d="M1 1l8 8M9 1L1 9"/>
+                  </svg>
+                </button>
+              }
+            </div>
+
+            @if (workflowsLoading()) {
+              <div class="wf-loading">
+                <span class="wf-spinner"></span> Loading workflows…
+              </div>
+            } @else if (filteredWorkflows().length === 0) {
+              <div class="wf-no-results">No active workflows match "{{ wfSearch() }}"</div>
+            } @else {
+              <div class="workflow-options">
+                @for (wf of filteredWorkflows(); track wf.workflow_key) {
+                  <div class="workflow-option"
+                       [class.selected]="drawer()!.selectedKey === wf.workflow_key"
+                       (click)="selectWorkflowKey(wf.workflow_key)">
+                    <div class="workflow-option-left">
+                      <div class="workflow-option-avatar"
+                           [class.avatar-selected]="drawer()!.selectedKey === wf.workflow_key">
+                        {{ getAvatarLetter(wf.workflow_key) }}
+                      </div>
+                      <div class="workflow-option-info">
+                        <span class="workflow-option-key">{{ wf.workflow_key }}</span>
+                        @if (wf.description) {
+                          <span class="workflow-option-desc">{{ wf.description }}</span>
+                        }
+                      </div>
+                    </div>
+                    @if (drawer()!.selectedKey === wf.workflow_key) {
+                      <svg class="check-icon" width="15" height="15" viewBox="0 0 14 14"
+                           fill="none" stroke="currentColor" stroke-width="2.5"
+                           stroke-linecap="round">
+                        <path d="M2 7l3.5 3.5L12 3"/>
+                      </svg>
+                    }
+                  </div>
+                }
+              </div>
+            }
+          </div>
+
+          <!-- ── Step 2: Choose Version (active only) ── -->
+          @if (drawer()!.selectedKey) {
+            <div class="drawer-step">
+              <div class="step-header">
+                <span class="step-number">2</span>
+                <span class="step-title">Choose a Version</span>
+                <span class="step-key-chip">{{ drawer()!.selectedKey }}</span>
+              </div>
+
+              @if (versionsForKey().length === 0) {
+                <div class="wf-loading">
+                  <span class="wf-spinner"></span> Loading versions…
+                </div>
+              } @else {
+                <div class="version-options">
+                  @for (ver of versionsForKey(); track ver.version) {
+                    <div class="version-option"
+                         [class.selected]="drawer()!.selectedVersion === ver.version"
+                         (click)="selectVersion(ver.version)">
+                      <div class="version-option-left">
+                        <span class="version-tag"
+                              [class.ver-tag-selected]="drawer()!.selectedVersion === ver.version">
+                          v{{ ver.version }}
+                        </span>
+                        <!-- All shown versions are active — no conditional needed -->
+                        <span class="ver-status-chip chip-active">
+                          <span class="ver-dot ver-dot-active"></span>Active
+                        </span>
+                      </div>
+                      <div class="version-option-right">
+                        <span class="ver-date">{{ formatDate(ver.created_at) }}</span>
+                        @if (drawer()!.selectedVersion === ver.version) {
+                          <svg class="check-icon" width="13" height="13" viewBox="0 0 14 14"
+                               fill="none" stroke="currentColor" stroke-width="2.5"
+                               stroke-linecap="round">
+                            <path d="M2 7l3.5 3.5L12 3"/>
+                          </svg>
+                        }
+                      </div>
+                    </div>
+                  }
+                </div>
+                <p class="ver-hint">
+                  <svg width="11" height="11" viewBox="0 0 12 12" fill="none"
+                       stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+                    <circle cx="6" cy="6" r="4.5"/><path d="M6 4v3M6 8.5v.5"/>
+                  </svg>
+                  Only active versions are shown. The selected version will be mapped to this scanner.
+                </p>
+              }
+            </div>
+          }
+
+          <!-- ── Assignment preview ── -->
+          @if (drawer()!.selectedKey && drawer()!.selectedVersion) {
+            <div class="assignment-preview">
+              <div class="preview-col">
+                <span class="preview-label">Scanner</span>
+                <span class="preview-value">{{ drawer()!.scanner.scanner_id }}</span>
+              </div>
+              <div class="preview-arrow">
+                <svg width="22" height="22" viewBox="0 0 22 22" fill="none"
+                     stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+                  <path d="M4 11h14M14 7l4 4-4 4"/>
+                </svg>
+              </div>
+              <div class="preview-col">
+                <span class="preview-label">Workflow</span>
+                <span class="preview-value">
+                  {{ drawer()!.selectedKey }}
+                  <em>v{{ drawer()!.selectedVersion }}</em>
+                </span>
+              </div>
+            </div>
+          }
+
+        }
+      </div>
+
+      <div class="drawer-footer">
+        <button class="btn btn-ghost" (click)="cancelAssign()" [disabled]="saving()">
+          Cancel
+        </button>
+        <button class="btn btn-primary drawer-confirm-btn"
+                [disabled]="!drawer()!.selectedKey || !drawer()!.selectedVersion || saving() || uniqueWorkflows().length === 0"
+                (click)="confirmAssign()">
+          @if (saving()) {
+            <span class="wf-spinner"></span>
+            {{ drawer()!.existingConfig ? 'Saving…' : 'Mapping…' }}
+          } @else {
+            <svg width="13" height="13" viewBox="0 0 13 13" fill="none"
+                 stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M2 7l4 4 5-6"/>
+            </svg>
+            {{ drawer()!.existingConfig ? 'Save Changes' : 'Map' }}
+          }
+        </button>
+      </div>
+
+    </div>
+  </div>
+}
+
+
+<!-- ══ REMOVE WORKFLOW CONFIRMATION ════════════════════════════════ -->
+@if (!isOperator() && detachTarget()) {
+  <div class="modal-backdrop" (click)="cancelDetach()">
+    <div class="confirm-modal" (click)="$event.stopPropagation()">
+      <div class="confirm-icon confirm-icon-warn">
+        <svg width="24" height="24" viewBox="0 0 22 22" fill="none" stroke="currentColor"
+             stroke-width="1.5" stroke-linecap="round">
+          <path d="M11 8v5M11 15v1"/>
+          <path d="M9.3 3l-8 14a2 2 0 001.7 3h16a2 2 0 001.7-3l-8-14a2 2 0 00-3.4 0z"/>
+        </svg>
+      </div>
+      <h3 class="confirm-title">Remove Workflow?</h3>
+      <p class="confirm-desc">
+        <strong>{{ detachTarget()!.scanner.scanner_id }}</strong> will be disconnected from
+        <strong>{{ detachTarget()!.config?.workflow_key }} v{{ detachTarget()!.config?.version }}</strong>.
+        The scanner will be unmapped.
+      </p>
+      <div class="confirm-actions">
+        <button class="btn btn-ghost" (click)="cancelDetach()" [disabled]="detaching()">
+          Cancel
+        </button>
+        <button class="btn btn-danger" (click)="confirmDetach()" [disabled]="detaching()">
+          @if (detaching()) { <span class="wf-spinner"></span> Removing… }
+          @else { Yes, Remove }
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+
+<!-- ══ ADD SCANNER MODAL ════════════════════════════════════════════ -->
+@if (showAddScanner()) {
+  <div class="modal-backdrop" (click)="cancelAddScanner()">
+    <div class="confirm-modal add-scanner-modal" (click)="$event.stopPropagation()">
+
+      <div class="confirm-icon confirm-icon-accent">
+        <svg width="22" height="22" viewBox="0 0 20 20" fill="none" stroke="currentColor"
+             stroke-width="1.5" stroke-linecap="round">
+          <rect x="2" y="5" width="13" height="9" rx="1.5"/>
+          <path d="M6 10h5M15 7h3M15 10h3M15 13h3"/>
+        </svg>
+      </div>
+
+      <h3 class="confirm-title">Add a New Scanner</h3>
+
+      <div class="add-scanner-field">
+        <input
+          class="add-field-input"
+          [class.has-error]="!!addScannerError()"
+          [class.has-preview]="!!normalizedPreview() && !addScannerError()"
+          type="text"
+          placeholder="e.g. SC-1, scanner_2, SC3…"
+          [ngModel]="newScannerId()"
+          (ngModelChange)="onScannerIdChange($event)"
+          (keydown.enter)="confirmAddScanner()"
+          autocomplete="off"
+        />
+        @if (normalizedPreview() && !addScannerError()) {
+          <div class="add-field-preview">
+            <svg width="11" height="11" viewBox="0 0 12 12" fill="none"
+                 stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M2 6l3 3 5-4.5"/>
+            </svg>
+            Will be saved as: <strong>{{ normalizedPreview() }}</strong>
+          </div>
+        }
+        @if (addScannerError()) {
+          <span class="add-field-error">
+            <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor"
+                 stroke-width="1.5" stroke-linecap="round">
+              <circle cx="6" cy="6" r="4.5"/><path d="M6 4v3M6 8.5v.5"/>
+            </svg>
+            {{ addScannerError() }}
+          </span>
+        }
+      </div>
+
+      <div class="confirm-actions">
+        <button class="btn btn-ghost" (click)="cancelAddScanner()" [disabled]="addingScanner()">
+          Cancel
+        </button>
+        <button class="btn btn-primary" (click)="confirmAddScanner()"
+                [disabled]="!newScannerId().trim() || addingScanner()">
+          @if (addingScanner()) {
+            <span class="wf-spinner"></span> Adding…
+          } @else {
+            <svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round">
+              <path d="M6.5 1v11M1 6.5h11"/>
+            </svg>
+            Add Scanner
+          }
+        </button>
+      </div>
+
+    </div>
+  </div>
+}
+
+

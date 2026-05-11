@@ -1,0 +1,302 @@
+@if (visible && definition) {
+  <div class="modal-backdrop" (click)="onBackdropClick($event)">
+    <div class="modal-panel">
+
+      <!-- Accent stripe -->
+      <div class="modal-stripe"></div>
+
+      <!-- ══ Header ══ -->
+      <div class="modal-header">
+        <div class="modal-header-left">
+          <div class="modal-avatar">
+            {{ definition.workflow_key.charAt(0).toUpperCase() }}
+          </div>
+          <div class="modal-title-block">
+            <h2 class="modal-title">{{ definition.workflow_key.toUpperCase() }}</h2>
+            <div class="modal-meta">
+              <span class="version-tag">v{{ definition.version }}</span>
+              <span class="badge" [class]="getStatusClass(definition.status)">
+                <span class="badge-dot"></span>
+                {{ definition.status === 'active' ? 'Active' : 'Inactive' }}
+              </span>
+            </div>
+          </div>
+        </div>
+        <button class="modal-close" (click)="close.emit()" title="Close">
+          <svg width="13" height="13" viewBox="0 0 14 14" fill="none"
+               stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M1 1l12 12M13 1L1 13"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- ══ Body ══ -->
+      <div class="modal-body" #modalBody>
+
+        <!-- ── BPMN Diagram ── -->
+        <div class="diagram-section">
+          <div class="section-label-row">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none"
+                 stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="1" y="1" width="5" height="5" rx="1.5"/>
+              <rect x="10" y="1" width="5" height="5" rx="1.5"/>
+              <rect x="5.5" y="10" width="5" height="5" rx="1.5"/>
+              <path d="M3.5 6v2.5a2 2 0 002 2h1M10.5 6v1a2 2 0 01-2 2H8"/>
+            </svg>
+            <span class="section-label">Workflow Diagram</span>
+          </div>
+
+          <div class="diagram-canvas-wrap">
+            @if (diagramLoading()) {
+              <div class="diagram-loading">
+                <div class="diagram-loading-ring"></div>
+                <span>Loading diagram…</span>
+              </div>
+            }
+            @if (!diagramLoading() && diagramError()) {
+              <div class="diagram-error">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+                  <circle cx="12" cy="12" r="10"/>
+                  <path d="M12 8v4M12 16h.01"/>
+                </svg>
+                <span>{{ diagramError() }}</span>
+                <button class="retry-btn" (click)="retryDiagram()">Try again</button>
+              </div>
+            }
+            @if (!getXmlCharCount() && !diagramLoading()) {
+              <div class="diagram-error">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+                  <path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/>
+                  <path d="M13 2v7h7"/>
+                </svg>
+                <span>No workflow file stored for this version.</span>
+              </div>
+            }
+            <div class="bpmn-canvas-container"
+                 [class.hidden]="diagramLoading() || !!diagramError() || !getXmlCharCount()">
+              <div #bpmnCanvas class="bpmn-canvas"></div>
+              <div class="zoom-controls">
+                <button class="zoom-btn" (click)="zoomIn()" title="Zoom in">
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none"
+                       stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                    <circle cx="6" cy="6" r="5"/><path d="M11 11l2 2M6 4v4M4 6h4"/>
+                  </svg>
+                </button>
+                <button class="zoom-btn" (click)="zoomReset()" title="Fit to screen">
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none"
+                       stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                    <path d="M1 5V2a1 1 0 011-1h3M9 1h3a1 1 0 011 1v3M13 9v3a1 1 0 01-1 1h-3M5 13H2a1 1 0 01-1-1V9"/>
+                  </svg>
+                </button>
+                <button class="zoom-btn" (click)="zoomOut()" title="Zoom out">
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none"
+                       stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                    <circle cx="6" cy="6" r="5"/><path d="M11 11l2 2M4 6h4"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-divider"></div>
+
+        <!-- ── Info grid ── -->
+        <div class="info-grid">
+          <div class="info-card info-card--full">
+            <span class="info-label">Description</span>
+            <p class="info-value info-value--note">
+              {{ definition.description || 'No description was added for this workflow.' }}
+            </p>
+          </div>
+        </div>
+
+        <div class="section-divider"></div>
+
+        <!-- ── Scanners ── -->
+        <div class="detail-section">
+          <div class="section-label-row">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none"
+                 stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+              <path d="M1 5V3a2 2 0 012-2h2M11 1h2a2 2 0 012 2v2M15 11v2a2 2 0 01-2 2h-2M5 15H3a2 2 0 01-2-2v-2"/>
+              <path d="M5 8h6"/>
+            </svg>
+            <span class="section-label">Scanners Using This Workflow</span>
+          </div>
+          @if (loadingScanners()) {
+            <div class="status-row">
+              <span class="wf-spinner"></span>
+              <span>Checking scanners…</span>
+            </div>
+          } @else if (mappedScanners().length === 0) {
+            <div class="empty-state">
+              <svg width="15" height="15" viewBox="0 0 14 14" fill="none"
+                   stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+                <path d="M1 4V2a1 1 0 011-1h2M10 1h2a1 1 0 011 1v2M13 10v2a1 1 0 01-1 1h-2M4 13H2a1 1 0 01-1-1v-2"/>
+                <path d="M4 7h6"/>
+              </svg>
+              <span>No scanners are using this workflow version.</span>
+            </div>
+          } @else {
+            <div class="scanner-chips">
+              @for (item of mappedScanners(); track item.scanner.scanner_id) {
+                <div class="scanner-chip">
+                  <div class="chip-dot" [class.chip-dot--on]="item.scanner.status"></div>
+                  <span class="chip-id">{{ item.scanner.scanner_id }}</span>
+                  <span class="chip-status">{{ item.scanner.status ? 'Online' : 'Offline' }}</span>
+                </div>
+              }
+            </div>
+          }
+        </div>
+
+        <!-- ══ SUPERVISOR ONLY: XML File Panel ══ -->
+        @if (isSupervisor() && getXmlCharCount() > 0) {
+          <div class="section-divider"></div>
+
+          <div class="xml-supervisor-section" #xmlSection>
+
+            <!-- Section header -->
+            <div class="section-label-row">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none"
+                   stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+                <path d="M3 3L1 6.5l2 3.5M10 3l2 3.5-2 3.5M7 1L6 12"/>
+              </svg>
+              <span class="section-label">Workflow File</span>
+            </div>
+
+            <!-- Meta chips row -->
+            <div class="xml-meta-row">
+              <div class="xml-meta-chip">
+                <svg width="12" height="12" viewBox="0 0 13 13" fill="none"
+                     stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+                  <path d="M3 3L1 6.5l2 3.5M10 3l2 3.5-2 3.5M7 1L6 12"/>
+                </svg>
+                BPMN 2.0 / XML
+              </div>
+              <div class="xml-meta-chip">
+                <svg width="12" height="12" viewBox="0 0 13 13" fill="none"
+                     stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+                  <path d="M6.5 1v8M3 6l3.5 3.5L10 6"/><path d="M1 11h11"/>
+                </svg>
+                {{ getXmlCharCount() | number }} chars
+              </div>
+              <div class="xml-meta-chip xml-meta-chip--filename">
+                <svg width="12" height="12" viewBox="0 0 13 13" fill="none"
+                     stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+                  <path d="M2 2h6l3 3v7a1 1 0 01-1 1H2a1 1 0 01-1-1V3a1 1 0 011-1z"/>
+                  <path d="M8 2v3h3"/>
+                </svg>
+                {{ definition.workflow_key }}_v{{ definition.version }}.bpmn
+              </div>
+            </div>
+
+            <!-- Three action buttons -->
+            <div class="xml-actions">
+
+              <!-- Copy -->
+              <button class="xml-action-btn"
+                      [class.xml-action-btn--success]="xmlCopied()"
+                      (click)="copyXml()">
+                <div class="xml-action-icon">
+                  @if (xmlCopied()) {
+                    <svg width="15" height="15" viewBox="0 0 14 14" fill="none"
+                         stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                      <path d="M1.5 7l3.5 3.5L12.5 3"/>
+                    </svg>
+                  } @else {
+                    <svg width="15" height="15" viewBox="0 0 14 14" fill="none"
+                         stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+                      <rect x="5" y="5" width="8" height="8" rx="1.5"/>
+                      <path d="M9 5V4a1 1 0 00-1-1H4a1 1 0 00-1 1v4a1 1 0 001 1h1"/>
+                    </svg>
+                  }
+                </div>
+                <div class="xml-action-text">
+                  <span class="xml-action-label">{{ xmlCopied() ? 'Copied!' : 'Copy XML' }}</span>
+                  <span class="xml-action-sub">Copy to clipboard</span>
+                </div>
+              </button>
+
+              <!-- Download -->
+              <button class="xml-action-btn"
+                      [class.xml-action-btn--success]="xmlDownloaded()"
+                      (click)="downloadXml()">
+                <div class="xml-action-icon">
+                  @if (xmlDownloaded()) {
+                    <svg width="15" height="15" viewBox="0 0 14 14" fill="none"
+                         stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                      <path d="M1.5 7l3.5 3.5L12.5 3"/>
+                    </svg>
+                  } @else {
+                    <svg width="15" height="15" viewBox="0 0 14 14" fill="none"
+                         stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+                      <path d="M7 1v8M3.5 6l3.5 3.5L10.5 6"/>
+                      <path d="M1 11h12"/>
+                    </svg>
+                  }
+                </div>
+                <div class="xml-action-text">
+                  <span class="xml-action-label">{{ xmlDownloaded() ? 'Downloaded!' : 'Download' }}</span>
+                  <span class="xml-action-sub">Save as .bpmn file</span>
+                </div>
+              </button>
+
+              <!-- View / Hide XML -->
+              <button class="xml-action-btn"
+                      [class.xml-action-btn--active]="xmlPanelOpen()"
+                      (click)="toggleXmlPanel()">
+                <div class="xml-action-icon">
+                  @if (xmlPanelOpen()) {
+                    <svg width="15" height="15" viewBox="0 0 14 14" fill="none"
+                         stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+                      <path d="M1 7s2.5-5 6-5 6 5 6 5-2.5 5-6 5-6-5-6-5z"/>
+                      <path d="M3 3l8 8"/>
+                    </svg>
+                  } @else {
+                    <svg width="15" height="15" viewBox="0 0 14 14" fill="none"
+                         stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+                      <path d="M1 7s2.5-5 6-5 6 5 6 5-2.5 5-6 5-6-5-6-5z"/>
+                      <circle cx="7" cy="7" r="2"/>
+                    </svg>
+                  }
+                </div>
+                <div class="xml-action-text">
+                  <span class="xml-action-label">{{ xmlPanelOpen() ? 'Hide XML' : 'View XML' }}</span>
+                  <span class="xml-action-sub">{{ xmlPanelOpen() ? 'Collapse preview' : 'Inspect raw source' }}</span>
+                </div>
+              </button>
+
+            </div>
+
+            <!-- Inline XML viewer (collapsible) -->
+            @if (xmlPanelOpen()) {
+              <div class="xml-viewer-panel">
+                <div class="xml-viewer-topbar">
+                  <span class="xml-viewer-title">Raw BPMN XML</span>
+                  <button class="xml-viewer-close" (click)="toggleXmlPanel()" title="Close">
+                    <svg width="11" height="11" viewBox="0 0 12 12" fill="none"
+                         stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                      <path d="M1 1l10 10M11 1L1 11"/>
+                    </svg>
+                  </button>
+                </div>
+                <pre class="xml-viewer-pre"><code class="xml-viewer-code">{{ definition.bpmn_xml }}</code></pre>
+              </div>
+            }
+
+          </div>
+        }
+
+      </div>
+
+      <!-- ══ Footer ══ -->
+      <div class="modal-footer">
+        <button class="btn-close" (click)="close.emit()">Close</button>
+      </div>
+
+    </div>
+  </div>
+}

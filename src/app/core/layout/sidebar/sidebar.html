@@ -1,0 +1,69 @@
+<!-- Backdrop — sits behind the sidebar, dims the content -->
+@if (!collapsed()) {
+  <div class="sidebar-backdrop" (click)="sidebarState.toggle()"></div>
+}
+
+<aside class="sidebar" [class.is-open]="!collapsed()">
+
+  <!-- ══ Logo row + close button ═══════════════════════════════ -->
+  <div class="sidebar-logo">
+    <div class="logo-mark">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+        <path d="M2 8 L8 2 L14 8 L8 14 Z" fill="white" opacity="0.95"/>
+        <path d="M5 8 L8 5 L11 8 L8 11 Z" fill="white" opacity="0.45"/>
+      </svg>
+    </div>
+    <div class="sidebar-text logo-text-block">
+      <p class="logo-name">WorkFlow</p>
+      <p class="logo-sub">Orchestrator</p>
+    </div>
+
+    <!-- Close / collapse button -->
+    <button class="sidebar-close-btn"
+            (click)="sidebarState.toggle()"
+            title="Close sidebar">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none"
+           stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M10.5 3L5.5 8L10.5 13"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- ══ Nav ════════════════════════════════════════════════════ -->
+  <nav class="sidebar-nav">
+
+    @for (section of navSections(); track section.title) {
+      <div class="nav-section">
+
+        <!-- Section label -->
+        <div class="sidebar-text section-label-wrap">
+          <span class="section-label">{{ section.title }}</span>
+        </div>
+
+        <!-- Nav items -->
+        <div class="nav-items">
+          @for (item of section.items; track item.route) {
+            <a class="nav-item"
+               [routerLink]="item.route"
+               routerLinkActive="active"
+               (click)="sidebarState.toggle()">
+
+              <span class="nav-pill"></span>
+              <span class="nav-icon" [innerHTML]="icons[item.icon]"></span>
+              <span class="sidebar-text nav-label">{{ item.label }}</span>
+
+              @if (item.badge) {
+                <span class="sidebar-text nav-badge">{{ item.badge }}</span>
+              }
+            </a>
+          }
+        </div>
+
+      </div>
+    }
+
+  </nav>
+
+</aside>
+
+

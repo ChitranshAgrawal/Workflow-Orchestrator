@@ -1,0 +1,309 @@
+@reference "../../../tailwind.css";
+
+.dashboard {
+  @apply mx-auto flex w-full max-w-full flex-col gap-10 px-8 py-10;
+  /* was gap-8 px-6 py-8 */
+}
+
+/* ── Welcome ─────────────────────────────────────────────────── */
+.welcome-section {
+  @apply relative flex flex-wrap items-center justify-between gap-6 overflow-hidden rounded-[var(--radius-xl)] border border-[var(--border-default)] bg-[var(--surface-base)] px-10 py-9;
+  /* was gap-5 px-8 py-7 */
+
+  &::before {
+    content: '';
+    @apply pointer-events-none absolute inset-0;
+    background-image:
+      linear-gradient(var(--border-default) 1px, transparent 1px),
+      linear-gradient(90deg, var(--border-default) 1px, transparent 1px);
+    background-size: 35px 35px;   /* was 28px */
+    opacity: 0.5;
+  }
+
+  &::after {
+    content: '';
+    @apply pointer-events-none absolute;
+    top: -100px;                  /* was -80px */
+    right: -100px;
+    width: 350px;                 /* was 280px */
+    height: 350px;
+    background: radial-gradient(
+      circle,
+      color-mix(in srgb, var(--accent-primary) 15%, transparent) 0%,
+      transparent 70%
+    );
+  }
+}
+
+.welcome-text {
+  @apply relative z-[1];
+}
+
+.welcome-eyebrow {
+  @apply mb-3 inline-flex items-center gap-2 text-[0.8125rem] font-semibold uppercase tracking-[0.1em] text-[var(--accent-primary)] opacity-90;
+  /* was mb-2.5 text-xs gap-1.5 */
+
+  span {
+    @apply inline-block h-px w-6 bg-[var(--accent-primary)] opacity-60;  /* was w-5 */
+  }
+}
+
+.text-display {
+  font-size: 2.2rem;             /* was 1.75rem */
+  @apply font-bold leading-[1.15] tracking-[-0.035em] text-[var(--text-primary)];
+}
+
+.welcome-sub {
+  @apply mt-2.5 text-[1.125rem] leading-[1.5] text-[var(--text-secondary)];
+  /* was mt-2 text-[0.9375rem] */
+}
+
+.welcome-actions {
+  @apply relative z-[1] flex shrink-0 flex-wrap gap-3;  /* was gap-2.5 */
+}
+
+/* ── Stats Grid ──────────────────────────────────────────────── */
+.stats-grid {
+  @apply grid grid-cols-5 gap-[18px] max-[1100px]:grid-cols-2 max-[560px]:grid-cols-1;
+  /* was gap-[14px] */
+}
+
+.stat-card {
+  @apply relative flex flex-col overflow-hidden rounded-[var(--radius-xl)] border border-[var(--border-default)] bg-[var(--surface-base)] px-7 py-7 transition duration-200;
+  /* was px-6 py-[22px] */
+  transition-property: box-shadow, transform, border-color;
+
+  &::before {
+    content: '';
+    @apply absolute left-0 right-0 top-0 h-0.5 opacity-0 transition-opacity duration-200;
+    background: linear-gradient(90deg, var(--accent-primary), transparent);
+  }
+
+  &:hover {
+    @apply -translate-y-0.5 border-[var(--accent-primary)] shadow-[var(--shadow-md)];
+
+    &::before {
+      @apply opacity-100;
+    }
+  }
+
+  &.stat-active::before { background: linear-gradient(90deg, #4f46e5, transparent); }
+  &.stat-live::before   { background: linear-gradient(90deg, #059669, transparent); }
+  &.stat-scanner::before{ background: linear-gradient(90deg, #d97706, transparent); }
+  &.stat-version::before{ background: linear-gradient(90deg, #0284c7, transparent); }
+}
+
+.stat-header {
+  @apply mb-6 flex items-start justify-between;  /* was mb-5 */
+}
+
+.stat-icon {
+  @apply flex h-12 w-12 shrink-0 items-center rounded-[var(--radius-md)];
+  /* was h-10 w-10 */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  svg { width: 22px; height: 22px; }   /* was 18px */
+}
+
+.stat-badge {
+  @apply inline-flex items-center gap-1.5 rounded-[var(--radius-full)] px-[11px] py-[4px] text-[0.85rem] font-semibold tracking-[0.03em];
+  /* was px-[9px] py-[3px] text-[0.7275rem] gap-1 */
+
+  &.badge-neutral {
+    @apply border border-[var(--border-default)] bg-[var(--surface-raised)] text-[var(--text-tertiary)];
+  }
+
+  &.badge-live {
+    @apply border border-[rgba(5,150,105,0.25)] bg-[rgba(5,150,105,0.12)] text-[#059669];
+
+    .live-dot {
+      @apply h-[6px] w-[6px] rounded-full bg-[#059669];  /* was 5px */
+      animation: blink 2s ease infinite;
+    }
+  }
+}
+
+.stat-value {
+  @apply mb-2 leading-none tracking-[-0.05em] text-[var(--text-primary)];
+  /* was mb-1.5 text-4xl */
+  font-size: 2.75rem;            /* was ~2.25rem (text-4xl) */
+  font-weight: 800;
+}
+
+.stat-label {
+  @apply text-[1.05rem] font-medium text-[var(--text-primary)] opacity-75;  /* was text-[0.9rem] */
+}
+
+.stat-trend {
+  @apply mt-4 flex items-center gap-1.5 border-t border-[var(--border-subtle)] pt-4 text-[0.875rem] text-[var(--text-secondary)];
+  /* was mt-3 pt-3 text-xs gap-1 */
+
+  svg { width: 15px; height: 15px; }   /* was 12px */
+}
+
+/* ── Section title ───────────────────────────────────────────── */
+.section-header {
+  @apply mb-[18px] flex items-center justify-between;  /* was mb-[14px] */
+}
+
+.section-title {
+  @apply text-[1.2rem] font-bold tracking-[-0.02em] text-[var(--text-primary)];  /* was text-base */
+}
+
+.section-link {
+  @apply flex items-center gap-1.5 text-[1rem] font-medium text-[var(--accent-primary)] no-underline opacity-85 transition-opacity duration-150;
+  /* was text-[0.8825rem] gap-1 */
+
+  svg { width: 16px; height: 16px; }   /* was 13px */
+
+  &:hover {
+    @apply opacity-100;
+  }
+}
+
+/* ── Quick Grid ──────────────────────────────────────────────── */
+.quick-grid {
+  @apply grid grid-cols-2 gap-4 max-[900px]:grid-cols-1;  /* was gap-3 */
+}
+
+.quick-card {
+  @apply relative flex items-center gap-5 overflow-hidden rounded-[var(--radius-xl)] border border-[var(--border-default)] bg-[var(--surface-base)] px-7 py-7 no-underline transition duration-200;
+  /* was gap-4 px-6 py-[22px] */
+
+  &::after {
+    content: '';
+    @apply pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-200;
+    background: linear-gradient(135deg, var(--accent-subtle) 0%, transparent 60%);
+  }
+
+  &:hover {
+    @apply -translate-y-0.5 border-[var(--accent-primary)] shadow-[var(--shadow-md)];
+
+    &::after {
+      @apply opacity-100;
+    }
+
+    .quick-arrow {
+      @apply translate-x-[3px] text-[var(--accent-primary)];
+    }
+
+    .quick-icon {
+      @apply bg-[var(--accent-primary)] text-white;
+    }
+  }
+}
+
+.quick-icon {
+  @apply relative z-[1] flex h-[64px] w-[64px] min-w-[64px] shrink-0 items-center justify-center rounded-[var(--radius-md)] border border-[color-mix(in_srgb,var(--accent-primary)_20%,transparent)] bg-[var(--accent-subtle)] text-[var(--accent-primary)] transition duration-200;
+  /* was h-[52px] w-[52px] min-w-[52px] */
+
+  svg {
+    @apply block;
+    stroke: currentColor;
+    width: 27px;
+    height: 27px;                /* was 22px */
+  }
+}
+
+.quick-info {
+  @apply relative z-[1] flex flex-1 flex-col gap-[7px];  /* was gap-[5px] */
+}
+
+.quick-label {
+  @apply text-[1.25rem] font-semibold leading-[1.2] text-[var(--text-primary)];  /* was text-[1.0625rem] */
+}
+
+.quick-desc {
+  @apply text-[1.05rem] leading-[1.45] text-[var(--text-secondary)];  /* was text-[0.9rem] */
+}
+
+.quick-arrow {
+  @apply relative z-[1] shrink-0 text-[var(--text-secondary)] transition duration-200;
+  transition-property: transform, color;
+
+  svg { width: 18px; height: 18px; }   /* was 15px */
+}
+
+/* ── Activity / Status row ───────────────────────────────────── */
+.status-row {
+  @apply flex flex-wrap items-center justify-between gap-4 rounded-[var(--radius-xl)] border border-[var(--border-default)] bg-[var(--surface-base)] px-6 py-5;
+  /* was gap-3 px-5 py-4 */
+}
+
+.status-item {
+  @apply flex items-center gap-3;  /* was gap-2.5 */
+}
+
+.status-dot {
+  @apply h-2.5 w-2.5 shrink-0 rounded-full;  /* was h-2 w-2 */
+
+  &.dot-ok {
+    background: #22c55e;
+    box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.15);  /* was 3px */
+  }
+
+  &.dot-warn {
+    background: #f59e0b;
+    box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.15);
+  }
+
+  &.dot-neutral {
+    @apply bg-[var(--text-tertiary)];
+  }
+}
+
+.status-text {
+  @apply text-[0.975rem] font-medium text-[var(--text-secondary)];  /* was text-[0.8125rem] */
+}
+
+.status-divider {
+  @apply h-[22px] w-px bg-[var(--border-default)];  /* was h-[18px] */
+}
+
+/* ── Buttons (scoped here for welcome actions) ───────────────── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  height: 48px;
+  padding: 0 24px;
+  border-radius: var(--radius-md);
+  font-size: 1.05rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1.5px solid transparent;
+  font-family: inherit;
+  transition: all 140ms;
+  white-space: nowrap;
+  text-decoration: none;
+
+  svg { width: 17px; height: 17px; }
+
+  &:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
+  &:disabled { opacity: 0.45; cursor: not-allowed; }
+}
+
+.btn-primary {
+  background: var(--accent-primary);
+  border-color: var(--accent-primary);
+  color: #ffffff;
+  &:hover:not(:disabled) { background: var(--accent-hover, #4338ca); }
+}
+
+.btn-ghost {
+  background: transparent;
+  border-color: var(--border-default);
+  color: var(--text-secondary);
+  &:hover:not(:disabled) { background: var(--surface-raised); color: var(--text-primary); }
+}
+
+/* ── Keyframes ───────────────────────────────────────────────── */
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.3; }
+}
+
+
+

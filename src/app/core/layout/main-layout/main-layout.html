@@ -1,0 +1,19 @@
+<div class="flex min-h-screen bg-[var(--surface-ground)]">
+
+  <!-- Sidebar overlays — never in the flex flow -->
+  <app-sidebar />
+
+  <app-topbar />
+
+  <!-- Main content — always full width, sidebar is an overlay -->
+  <main class="main-area flex-1 min-w-0 overflow-y-auto overflow-x-hidden">
+    <div class="px-10 py-9 min-h-full w-full box-border page-enter">
+      <router-outlet />
+    </div>
+  </main>
+
+  <app-toast />
+</div>
+
+
+

@@ -1,0 +1,176 @@
+<div class="selector-shell">
+
+  <div class="bg-grid"></div>
+  <div class="bg-glow"></div>
+
+  <!-- Main Card -->
+  <div class="selector-card">
+
+    <!-- Brand Header -->
+    <div class="brand-header">
+      <div class="brand-logo">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+          <rect width="11" height="11" rx="3" fill="var(--accent-primary)" opacity="0.9"/>
+          <rect x="13" width="11" height="11" rx="3" fill="var(--accent-primary)" opacity="0.5"/>
+          <rect y="13" width="11" height="11" rx="3" fill="var(--accent-primary)" opacity="0.5"/>
+          <rect x="13" y="13" width="11" height="11" rx="3" fill="var(--accent-primary)" opacity="0.25"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <span class="brand-name">WorkFlow Orchestrator</span>
+        <span class="brand-sub">Warehouse Management System</span>
+      </div>
+    </div>
+
+    <!-- Card Content -->
+    <div class="card-content">
+
+      <!-- Username Field -->
+      <div class="field-group">
+        <label class="field-label">Enter user name to access your warehouses.</label>
+        <div class="input-row">
+          @if (avatarLetter) {
+            <div class="avatar-preview">{{ avatarLetter }}</div>
+          }
+          <input
+            class="field-input"
+            [class.has-avatar]="!!avatarLetter"
+            [class.input-error]="!!usernameError()"
+            type="text"
+            placeholder="Type your username here…"
+            [ngModel]="username()"
+            (ngModelChange)="onUsernameChange($event)"
+            (keyup.enter)="login()"
+            autocomplete="off"
+          />
+        </div>
+        @if (usernameError()) {
+          <span class="field-error">
+            <svg width="14" height="14" viewBox="0 0 12 12" fill="none" stroke="currentColor"
+                 stroke-width="1.5" stroke-linecap="round">
+              <circle cx="6" cy="6" r="5"/><path d="M6 4v2.5M6 8h.01"/>
+            </svg>
+            {{ usernameError() }}
+          </span>
+        }
+      </div>
+
+      <!-- API Error -->
+      @if (fetchError()) {
+        <div class="fetch-error-banner">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor"
+               stroke-width="1.6" stroke-linecap="round" flex-shrink="0">
+            <circle cx="10" cy="10" r="8.5"/><path d="M10 6.5v4M10 13h.01"/>
+          </svg>
+          <span class="fetch-error-title">{{ fetchError() }}</span>
+        </div>
+      }
+
+      <!-- Login Button -->
+      <button
+        class="fetch-btn"
+        [disabled]="!canFetch() || fetchingWarehouses()"
+        (click)="login()"
+        type="button">
+        @if (fetchingWarehouses()) {
+          <span class="btn-spinner"></span>
+          Signing you in…
+        } @else {
+          <svg width="18" height="18" viewBox="0 0 16 16" fill="none"
+               stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+            <path d="M13 8l-5-5v3C4 6.5 2 9 2 13c1.5-2 3.5-3 6-3v3l5-5z"/>
+          </svg>
+          Log In
+        }
+      </button>
+
+    </div>
+  </div>
+
+  <p class="bottom-brand">Workflow Orchestration System · Warehouse Management</p>
+
+</div>
+
+<!-- ── Warehouse Selection Modal ───────────────────────────────── -->
+@if (showWarehouseModal()) {
+  <div class="modal-overlay" (click)="closeModal()">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+
+      <!-- Modal Header -->
+      <div class="modal-header">
+        <div class="modal-welcome">
+          <div class="modal-avatar">{{ avatarLetter }}</div>
+          <div class="modal-welcome-text">
+            <span class="modal-greeting">Welcome, {{ displayName }}!</span>
+            <span class="modal-sub">Select a warehouse to continue</span>
+          </div>
+        </div>
+        <button class="modal-close" (click)="closeModal()" type="button">
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round">
+            <path d="M4 4l10 10M14 4L4 14"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Warehouse List -->
+      <div class="modal-body">
+
+        <div class="instance-grid">
+          @for (tid of warehouses(); track tid) {
+            <button
+              class="instance-card"
+              [class.selected]="selectedInstance() === tid"
+              (click)="selectInstance(tid)"
+              type="button">
+              <div class="instance-icon" [style.background]="getGradient(tid)">
+                {{ tid.charAt(0) }}
+              </div>
+              <div class="instance-info">
+                <span class="instance-name">{{ tid }}</span>
+                <span class="instance-sub">Warehouse</span>
+              </div>
+              @if (selectedInstance() === tid) {
+                <div class="instance-check">
+                  <svg width="13" height="13" viewBox="0 0 12 12" fill="none"
+                       stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                    <path d="M2 6l2.5 2.5L10 3"/>
+                  </svg>
+                </div>
+              }
+            </button>
+          }
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="modal-footer">
+        <div class="session-info">
+          <svg width="14" height="14" viewBox="0 0 13 13" fill="none" stroke="currentColor"
+               stroke-width="1.5" stroke-linecap="round">
+            <circle cx="6.5" cy="6.5" r="5.5"/><path d="M6.5 4.5v3M6.5 9h.01"/>
+          </svg>
+          Session ends when you close this tab.
+        </div>
+        <button
+          class="confirm-btn"
+          [disabled]="!canConfirm() || confirming()"
+          (click)="confirm()"
+          type="button">
+          @if (confirming()) {
+            <span class="btn-spinner"></span>
+            Opening…
+          } @else {
+            Continue
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none"
+                 stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M3 8h10M9 4l4 4-4 4"/>
+            </svg>
+          }
+        </button>
+      </div>
+
+    </div>
+  </div>
+}
+

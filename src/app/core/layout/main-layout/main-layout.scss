@@ -1,0 +1,14 @@
+/* ══════════════════════════════════════════════════════════════
+   App shell layout — overlay sidebar mode
+   The sidebar floats OVER the content, never pushes it.
+   The main area always occupies the full viewport width.
+   ══════════════════════════════════════════════════════════════ */
+
+/* Main content — always full width, never shifted */
+.main-area {
+  margin-top: var(--topbar-height);
+  min-height: calc(100vh - var(--topbar-height));
+  margin-left: 0;   /* no sidebar tracking — sidebar overlays */
+  transition: none;
+}
+

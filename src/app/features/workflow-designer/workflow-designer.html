@@ -1,0 +1,314 @@
+<div
+  class="designer-shell flex h-[calc(100vh-var(--topbar-height)-56px)] flex-col overflow-hidden rounded-[var(--radius-xl)] border border-[var(--border-subtle)] bg-[var(--surface-base)] shadow-[var(--shadow-md)]"
+>
+  <!-- Header -->
+  <div class="designer-header flex shrink-0 items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--surface-raised)] px-5 py-[14px]">
+    <div class="header-left flex items-center gap-3">
+      <div class="header-icon flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-[var(--accent-subtle)] text-[var(--accent-primary)]">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="1" y="1" width="7" height="7" rx="1.5"/>
+          <rect x="12" y="1" width="7" height="7" rx="1.5"/>
+          <rect x="6.5" y="12" width="7" height="7" rx="1.5"/>
+          <path d="M4.5 8v3a3 3 0 003 3h1M15.5 8v1a3 3 0 01-3 3H12"/>
+        </svg>
+      </div>
+      <div>
+        <div class="header-title-row flex items-center gap-2.5 flex-wrap">
+          <h1 class="header-title">
+            {{ isEditMode() ? 'Edit Workflow' : 'Build a Workflow' }}
+          </h1>
+          @if (isEditMode()) {
+            <span class="edit-badge">
+              <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M7 1l2 2-5 5H2V6l5-5z"/></svg>
+              Editing · {{ editKey() }} · Version {{ nextVersion() - 1 }} → {{ nextVersion() }}
+            </span>
+          }
+          @if (hasUnsavedChanges()) {
+            <span class="unsaved-badge">
+              <span class="unsaved-dot"></span>
+              Not saved yet
+            </span>
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="header-actions flex items-center gap-1.5">
+      <button class="btn btn-ghost btn-sm quick-help-btn"
+          [class.quick-help-btn--active]="showQuickHelp()"
+          (click)="showQuickHelp.set(!showQuickHelp())">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor"
+            stroke-width="1.5" stroke-linecap="round">
+          <circle cx="8" cy="8" r="6.5"/>
+          <path d="M8 11.5v.5"/>
+          <path d="M6 6a2 2 0 114 0c0 1.5-2 2-2 3"/>
+        </svg>
+        Quick Help
+      </button>
+
+      <button class="btn btn-ghost btn-sm" (click)="openResetConfirm()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+          <polyline points="21 3 21 9 15 9"/>
+        </svg>
+        Reset
+      </button>
+
+      <button class="btn btn-ghost btn-sm" (click)="zoomFit()">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+          <path d="M1 5V1h4M13 5V1H9M1 9v4h4M13 9v4H9"/>
+        </svg>
+        Fit on Screen
+      </button>
+
+      <button class="btn btn-secondary btn-sm" (click)="exportXml()">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+          <path d="M7 1v9M3.5 7L7 10.5 10.5 7M1 12h12"/>
+        </svg>
+        Download
+      </button>
+
+      <button class="btn btn-primary btn-sm" (click)="openDeployModal()">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M2 7l4 4 6-6"/>
+        </svg>
+        {{ isEditMode() ? 'Save — Version ' + nextVersion() : 'Save Workflow' }}
+      </button>
+    </div>
+
+    <!-- ══ Quick Help dropdown — anchored below this header ══ -->
+    @if (showQuickHelp()) {
+      <div class="quick-help-overlay" (click)="showQuickHelp.set(false)"></div>
+
+      <div class="quick-help-panel">
+
+        <div class="qh-header">
+          <div class="qh-title">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+              <circle cx="8" cy="8" r="6.5"/><path d="M8 11.5v.5M6 6a2 2 0 114 0c0 1.5-2 2-2 3"/>
+            </svg>
+            How to build a workflow
+          </div>
+          <button class="qh-close" (click)="showQuickHelp.set(false)">
+            <svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+              <path d="M1 1l10 10M11 1L1 11"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="qh-steps">
+
+          <div class="qh-step">
+            <div class="qh-step-num">1</div>
+            <div class="qh-step-body">
+              <span class="qh-step-title">Add a Starting Point</span>
+              <p class="qh-step-desc">Drag the thin circle onto the canvas. Click it → set the scanner name.</p>
+            </div>
+          </div>
+
+          <div class="qh-step">
+            <div class="qh-step-num">2</div>
+            <div class="qh-step-body">
+              <span class="qh-step-title">Add a Validation Step</span>
+              <p class="qh-step-desc">Drag the rectangle. Click it → pick a validation → <em>Save Validation Type</em>.</p>
+            </div>
+          </div>
+
+          <div class="qh-step">
+            <div class="qh-step-num">3</div>
+            <div class="qh-step-body">
+              <span class="qh-step-title">Connect Start → Validation Step</span>
+              <p class="qh-step-desc">Hover the circle until an arrow appears, drag it to the Validation Step.</p>
+            </div>
+          </div>
+
+          <div class="qh-step">
+            <div class="qh-step-num">4</div>
+            <div class="qh-step-body">
+              <span class="qh-step-title">Set Success &amp; Failure paths</span>
+              <p class="qh-step-desc">Click Validation Step → Step 2 in panel → pick destinations → <em>Build &amp; Connect</em>.</p>
+            </div>
+          </div>
+
+          <div class="qh-step">
+            <div class="qh-step-num">5</div>
+            <div class="qh-step-body">
+              <span class="qh-step-title">Repeat for more validations</span>
+              <p class="qh-step-desc">Add more Validation Steps as needed. Each validation type used only once.</p>
+            </div>
+          </div>
+
+          <div class="qh-step">
+            <div class="qh-step-num">6</div>
+            <div class="qh-step-body">
+              <span class="qh-step-title">Save the workflow</span>
+              <p class="qh-step-desc">Click <em>Save Workflow</em> → give it a name → done.</p>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="qh-tips">
+          <div class="qh-tips-title">
+            <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+              <path d="M7 1v1M7 12v1M1 7h1M12 7h1"/><circle cx="7" cy="7" r="3"/>
+            </svg>
+            Quick Tips
+          </div>
+          <ul class="qh-tips-list">
+            <li>Click any element to edit it in the right panel.</li>
+            <li>Press <kbd>Delete</kbd> to remove a selected element.</li>
+            <li><strong>Fit on Screen</strong> button re-centres the canvas.</li>
+            <li>Nothing saves until you click <strong>Save Workflow</strong>.</li>
+          </ul>
+        </div>
+
+      </div>
+    }
+  </div>
+
+  <!-- Canvas + Properties Panel -->
+  <div class="canvas-with-panel flex flex-1 overflow-hidden">
+
+    <div class="canvas-container relative flex-1 overflow-hidden">
+
+      @if (loading()) {
+        <div class="canvas-loading absolute inset-0 z-10 flex flex-col items-center justify-center gap-3">
+          <div class="loading-spinner"></div>
+          <span>Loading, please wait…</span>
+        </div>
+      }
+
+      <div
+        #bpmnCanvas
+        class="bpmn-canvas h-full w-full opacity-0 transition-opacity duration-[var(--transition-base)]"
+        [class.visible]="!loading()"
+      ></div>
+    </div>
+
+    <!-- Properties Panel -->
+    <app-properties-panel
+      [class.panel-open]="selectedElement() !== null"
+      [element]="selectedElement()"
+      [modeler]="modeler"
+      (conditionSaved)="onConditionSaved($event)"
+      (taskNameSaved)="onTaskNameSaved($event)"
+      (nameSaved)="onNameSaved($event)"
+      (deselected)="onPanelDeselected()"
+      (buildAndConnect)="onBuildAndConnect($event)"
+    />
+
+  </div>
+
+  <!-- Status bar -->
+  <div class="status-bar flex shrink-0 items-center justify-between border-t border-[var(--border-subtle)] bg-[var(--surface-raised)] px-4 py-1.5">
+    <div class="status-left flex items-center gap-2">
+      @if (isEditMode()) {
+        <span class="status-item edit-mode-indicator">Editing: {{ editKey() }}</span>
+      }
+      @if (hasUnsavedChanges()) {
+        @if (isEditMode()) { <span class="status-divider">·</span> }
+        <span class="status-item unsaved-status">
+          <span class="unsaved-status-dot"></span>
+          Changes not saved yet
+        </span>
+      }
+      @if (selectedElement()) {
+        <span class="status-divider">·</span>
+        <span class="status-item">
+          <span style="color: var(--accent-primary)">●</span>
+          {{ selectedElement()?.type === 'bpmn:Task'         ? 'Validation Step selected'
+           : selectedElement()?.type === 'bpmn:StartEvent'   ? 'Start Point selected'
+           : selectedElement()?.type === 'bpmn:EndEvent'     ? 'End Point selected'
+           : selectedElement()?.type === 'bpmn:SequenceFlow' ? 'Arrow selected'
+           : 'Item selected' }}
+        </span>
+      }
+    </div>
+    <div class="status-right flex items-center gap-2">
+      <span class="status-item">Workflow Builder</span>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ SAVE MODAL ══════════════ -->
+<app-deploy-modal
+  [visible]="showDeployModal()"
+  [bpmn_xml]="currentXml()"
+  [editMode]="isEditMode()"
+  [existingKey]="editKey()"
+  [existingDescription]="editDescription()"
+  [nextVersion]="nextVersion()"
+  [existingKeys]="existingWorkflowKeys()"
+  (deploy)="onDeploy($event)"
+  (cancel)="onDeployCancel()"
+/>
+
+<!-- ══════════════ ERRORS MODAL ══════════════ -->
+<app-validation-modal
+  [visible]="showValidationModal()"
+  [errors]="validationErrors()"
+  [warnings]="validationWarnings()"
+  (close)="onValidationModalClose()"
+/>
+
+<!-- ══════════════ RESET CONFIRM ══════════════ -->
+@if (showResetConfirm()) {
+  <div class="designer-modal-backdrop fixed inset-0 z-[500] flex items-center justify-center bg-black/55 p-5" (click)="cancelReset()">
+    <div class="designer-confirm-modal flex w-[420px] max-w-full flex-col items-center rounded-[var(--radius-xl)] border border-[var(--border-default)] bg-[var(--surface-base)] px-8 pb-7 pt-9 text-center" (click)="$event.stopPropagation()">
+      <div class="dcm-icon dcm-icon--warning mb-5">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+          <polyline points="21 3 21 9 15 9"/>
+        </svg>
+      </div>
+      <h3 class="dcm-title">Reset?</h3>
+      <p class="dcm-desc">
+        @if (isEditMode()) {
+          This will undo all your changes and reload the last saved version of <strong>{{ editKey() }}</strong>.
+        } @else {
+          This will clear everything on the screen. Any work you have done will be lost.
+        }
+      </p>
+      <div class="dcm-actions flex w-full items-center justify-center gap-3">
+        <button class="btn btn-ghost" (click)="cancelReset()">No, keep editing</button>
+        <button class="btn btn-warning" (click)="confirmReset()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+            <polyline points="21 3 21 9 15 9"/>
+          </svg>
+          Yes, reset
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- ══════════════ LEAVE WITHOUT SAVING ══════════════ -->
+@if (showLeaveConfirm()) {
+  <div class="designer-modal-backdrop fixed inset-0 z-[500] flex items-center justify-center bg-black/55 p-5" (click)="cancelLeave()">
+    <div class="designer-confirm-modal flex w-[420px] max-w-full flex-col items-center rounded-[var(--radius-xl)] border border-[var(--border-default)] bg-[var(--surface-base)] px-8 pb-7 pt-9 text-center" (click)="$event.stopPropagation()">
+      <div class="dcm-icon dcm-icon--danger mb-5">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+          <path d="M12 9v5M12 16v1"/>
+          <path d="M10.3 3.5l-9 16A2 2 0 003.2 22h17.6a2 2 0 001.9-2.5l-9-16a2 2 0 00-3.4 0z"/>
+        </svg>
+      </div>
+      <h3 class="dcm-title">Leave without saving?</h3>
+      <p class="dcm-desc">
+        You have made changes that have <strong>not been saved</strong> yet. If you leave now, your work will be lost.
+      </p>
+      <div class="dcm-actions flex w-full items-center justify-center gap-3">
+        <button class="btn btn-ghost" (click)="cancelLeave()">Stay here</button>
+        <button class="btn btn-danger" (click)="confirmLeave()">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M1 1l12 12M13 1L1 13"/>
+          </svg>
+          Leave anyway
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+

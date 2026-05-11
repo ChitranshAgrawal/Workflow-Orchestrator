@@ -1,0 +1,135 @@
+@if (visible && row) {
+
+  <!-- Backdrop -->
+  <div class="swm-backdrop" (click)="close.emit()">
+
+    <!-- Modal -->
+    <div class="swm-modal" (click)="$event.stopPropagation()">
+
+      <!-- Header -->
+      <div class="swm-header">
+        <div class="swm-header-left">
+          <div class="swm-scanner-icon">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none"
+                 stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+              <path d="M1 5V3a2 2 0 012-2h2M11 1h2a2 2 0 012 2v2
+                       M15 11v2a2 2 0 01-2 2h-2M5 15H3a2 2 0 01-2-2v-2M5 8h6"/>
+            </svg>
+          </div>
+          <div>
+            <div class="swm-scanner-id">{{ row.scanner.scanner_id }}</div>
+            <div class="swm-scanner-sub">
+              @if (row.config) {
+                Workflow: <strong>{{ row.config.workflow_key }}</strong>
+                &nbsp;·&nbsp; Version {{ row.config.version }}
+              } @else {
+                No workflow mapped yet
+              }
+            </div>
+          </div>
+        </div>
+        <button class="swm-close" (click)="close.emit()" title="Close">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"
+               stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M1 1l12 12M13 1L1 13"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Body -->
+      <div class="swm-body">
+
+        <!-- No workflow assigned -->
+        @if (!row.config) {
+          <div class="swm-empty">
+            <svg width="48" height="48" viewBox="0 0 48 48" fill="none"
+                 stroke="currentColor" stroke-width="1.2" stroke-linecap="round">
+              <rect x="6" y="12" width="36" height="24" rx="4"/>
+              <path d="M16 24h16M6 18h3M39 18h3"/>
+            </svg>
+            <p class="swm-empty-title">No workflow mapped</p>
+            <p class="swm-empty-body">
+              This scanner does not have a workflow yet.<br>
+              Use <strong>Map Workflow</strong> to connect one.
+            </p>
+          </div>
+
+        } @else {
+
+          <!-- Loading -->
+          @if (loading()) {
+            <div class="swm-loading">
+              <div class="swm-spin-ring"></div>
+              <span>Loading workflow diagram, please wait…</span>
+            </div>
+          }
+
+          <!-- Error -->
+          @if (!loading() && loadError()) {
+            <div class="swm-error">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none"
+                   stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+                <circle cx="12" cy="12" r="9"/>
+                <path d="M12 8v5M12 15v1"/>
+              </svg>
+              <p class="swm-error-msg">{{ loadError() }}</p>
+              <button class="swm-retry" (click)="retry()">Try again</button>
+            </div>
+          }
+
+          <!-- BPMN canvas — always in DOM so ViewChild resolves -->
+          <div class="swm-canvas-wrap"
+               [class.swm-canvas-hidden]="loading() || !!loadError()">
+
+            <div #bpmnCanvas class="swm-canvas"></div>
+
+            <!-- Zoom controls -->
+            <div class="swm-zoom-bar">
+              <button class="swm-zoom-btn" (click)="zoomIn()" title="Zoom in">
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none"
+                     stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                  <path d="M7 2v10M2 7h10"/>
+                </svg>
+              </button>
+              <button class="swm-zoom-btn" (click)="zoomReset()" title="Fit on screen">
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none"
+                     stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                  <path d="M1 5V1h4M13 5V1H9M1 9v4h4M13 9v4H9"/>
+                </svg>
+              </button>
+              <button class="swm-zoom-btn" (click)="zoomOut()" title="Zoom out">
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none"
+                     stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                  <path d="M2 7h10"/>
+                </svg>
+              </button>
+            </div>
+
+          </div>
+
+        }
+
+      </div>
+
+      <!-- Footer -->
+      @if (row.config) {
+        <div class="swm-footer">
+          <div class="swm-meta">
+            <span class="swm-meta-chip">
+              <span class="swm-dot" [class.swm-dot-on]="row.scanner.status"></span>
+              {{ row.scanner.status ? 'Active' : 'Inactive' }}
+            </span>
+            <span class="swm-meta-chip swm-chip-workflow">
+              {{ row.config.workflow_key }}
+            </span>
+            <span class="swm-meta-chip swm-chip-version">
+              Version {{ row.config.version }}
+            </span>
+          </div>
+          <button class="swm-footer-close" (click)="close.emit()">Close</button>
+        </div>
+      }
+
+    </div>
+  </div>
+}
