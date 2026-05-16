@@ -42,6 +42,7 @@ export class InstanceSelector {
   fetchError         = signal('');
   fetchingWarehouses = signal(false);
   confirming         = signal(false);
+  showHint           = signal(false);
 
   /** Show warehouse modal after successful login */
   showWarehouseModal = signal(false);
@@ -49,6 +50,10 @@ export class InstanceSelector {
   /** Warehouses + role fetched from API — role never shown in UI */
   warehouses  = signal<string[]>([]);
   private fetchedRole = signal<string | null>(null);
+
+  openHint(): void    { this.showHint.set(true); }
+  closeHintPanel(): void { this.showHint.set(false); }
+  toggleHint(): void  { this.showHint.set(!this.showHint()); }
 
   getGradient(tenantId: string): string {
     const key = tenantId.toLowerCase();

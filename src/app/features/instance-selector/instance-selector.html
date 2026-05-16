@@ -27,12 +27,90 @@
 
       <!-- Username Field -->
       <div class="field-group">
-        <label class="field-label">Enter user name to access your warehouses.</label>
+        <div class="hint-container"
+             (mouseenter)="openHint()"
+             (mouseleave)="closeHintPanel()">
+
+          <div class="label-row">
+            <label for="username-input" class="field-label">
+              Enter user name to access your warehouses.
+            </label>
+            <button
+              class="hint-btn"
+              type="button"
+              (click)="toggleHint()"
+              [attr.aria-expanded]="showHint()"
+              aria-controls="demo-hint-panel"
+              aria-label="View demo credentials">
+              <svg width="17" height="17" viewBox="0 0 17 17" fill="none"
+                   stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
+                   aria-hidden="true">
+                <circle cx="8.5" cy="8.5" r="7"/>
+                <path d="M6.8 6.5a1.7 1.7 0 1 1 2.3 1.6c-.4.2-.6.5-.6.9v.5"/>
+                <circle cx="8.5" cy="11.8" r=".6" fill="currentColor" stroke="none"/>
+              </svg>
+            </button>
+          </div>
+
+          @if (showHint()) {
+            <div class="hint-panel" id="demo-hint-panel"
+                 role="region" aria-label="Demo credentials">
+
+              <div class="hint-header">
+                <svg width="15" height="15" viewBox="0 0 15 15" fill="none"
+                     stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
+                     aria-hidden="true">
+                  <circle cx="7.5" cy="7.5" r="6"/>
+                  <path d="M7.5 5v.01M7.5 7.5v3"/>
+                </svg>
+                <span class="hint-title">Demo Credentials</span>
+                <span class="hint-badge">No password needed</span>
+              </div>
+
+              <div class="hint-col-headers">
+                <span>Username</span>
+                <span>Role</span>
+                <span>Warehouses</span>
+              </div>
+
+              <div class="hint-users">
+                <div class="hint-user-row">
+                  <span class="hint-username">ravi</span>
+                  <span class="hint-role hint-role--operator">Operator</span>
+                  <span class="hint-instances">SULTANPUR, AMTA</span>
+                </div>
+                <div class="hint-user-row">
+                  <span class="hint-username">priya</span>
+                  <span class="hint-role hint-role--operator">Operator</span>
+                  <span class="hint-instances">MERIL, SULTANPUR</span>
+                </div>
+                <div class="hint-user-row">
+                  <span class="hint-username">ankit</span>
+                  <span class="hint-role hint-role--supervisor">Supervisor</span>
+                  <span class="hint-instances">SULTANPUR, AMTA, MERIL</span>
+                </div>
+                <div class="hint-user-row">
+                  <span class="hint-username">deepa</span>
+                  <span class="hint-role hint-role--supervisor">Supervisor</span>
+                  <span class="hint-instances">AMTA, MERIL</span>
+                </div>
+              </div>
+
+              <p class="hint-footer">
+                Supervisors can access the Workflow Designer — Operators cannot.
+              </p>
+
+            </div>
+          }
+
+        </div>
+
         <div class="input-row">
           @if (avatarLetter) {
             <div class="avatar-preview">{{ avatarLetter }}</div>
           }
           <input
+            id="username-input"
             class="field-input"
             [class.has-avatar]="!!avatarLetter"
             [class.input-error]="!!usernameError()"
